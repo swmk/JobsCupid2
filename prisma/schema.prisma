@@ -1,0 +1,60 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Resume {
+  id         String   @id @default(uuid())
+  fileName   String
+  filePath   String
+  rawText    String?
+  parsedData String?  // JSON stringified ParsedResume
+  uploadedAt DateTime @default(now())
+  matches    JobMatch[]
+
+  @@index([uploadedAt])
+}
+
+model Job {
+  id           String   @id @default(uuid())
+  title        String
+  company      String
+  location     String
+  description  String
+  requirements String   // JSON stringified JobRequirements
+  industry     String
+  level        String   // 'entry' | 'mid' | 'senior' | 'lead' | 'executive'
+  salary       String?
+  isActive     Boolean  @default(true)
+  postedAt     DateTime @default(now())
+  matches      JobMatch[]
+
+  @@index([isActive])
+  @@index([industry])
+  @@index([level])
+}
+
+model JobMatch {
+  id             String   @id @default(uuid())
+  resumeId       String
+  jobId          String
+  overallScore   Float
+  categoryScores String   // JSON stringified CategoryScores
+  matchingSkills String   // JSON array of matching skills
+  missingSkills  String   // JSON array of missing skills
+  explanation    String
+  createdAt      DateTime @default(now())
+
+  resume         Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  job            Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([resumeId, jobId])
+  @@index([resumeId, overallScore])
+}
